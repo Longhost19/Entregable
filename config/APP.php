@@ -1,5 +1,5 @@
 <?php
-    const SERVERURL="http://localhost/PRESTAMOS/";
+    const SERVERURL = "http://localhost/Prestamos/";
     
     const COMPANY="SISTEMA DE PRESTAMOS";
 

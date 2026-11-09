@@ -12,6 +12,10 @@
 		<nav class="full-box nav-lateral-menu">
 			<ul>
 				<li>
+   				 <a href="<?php echo SERVERURL; ?>caja-list/"><i class="fas fa-wallet fa-fw"></i> &nbsp; Caja</a>
+				</li>
+				
+				<li>
 					<a href="<?php echo SERVERURL; ?>home/"><i class="fab fa-dashcube fa-fw"></i> &nbsp; Dashboard</a>
 				</li>
 
