@@ -1,7 +1,23 @@
+Options -Indexes
 RewriteEngine On
-RewriteBase /prestamos/
+
+# Si su hosting requiere RewriteBase explícito en la raíz del dominio, descomente:
+# RewriteBase /
+# Si está en una subcarpeta en local, puede usar:
+# RewriteBase /prestamos/
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 
 RewriteRule ^([a-zA-Z0-9/ñÑ-]+)$ index.php?views=$1 [QSA,L]
+
+# Proteger archivos SQL y documentación de descarga directa (Apache 2.2 y 2.4)
+<FilesMatch "\.(sql|md)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

@@ -1,13 +1,17 @@
 <?php
     require_once "./controladores/cajaControlador.php";
     $ins_caja = new cajaControlador();
-    $datos_caja = $ins_caja->datos_caja_controlador("Unico", $pagina[1]);
+    $datos_caja = $ins_caja->datos_caja_controlador("Unico", $pagina[1] ?? '');
 
     if($datos_caja->rowCount() == 1){
         $campos = $datos_caja->fetch();
 ?>
 <div class="full-box page-header">
     <h3 class="text-left"><i class="fas fa-sync-alt fa-fw"></i> &nbsp; ACTUALIZAR MOVIMIENTO DE CAJA</h3>
+</div>
+
+<div class="container-fluid mb-3">
+    <a href="<?php echo SERVERURL; ?>caja-list/" class="btn btn-raised btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> &nbsp; VOLVER AL LISTADO</a>
 </div>
 
 <div class="container-fluid mb-4">
@@ -23,7 +27,7 @@
             <div class="col-12 col-md-5">
                 <div class="form-group">
                     <label for="caja_concepto">Concepto</label>
-                    <input type="text" class="form-control" name="caja_concepto_up" id="caja_concepto" maxlength="120" required value="<?php echo $campos['concepto']; ?>">
+                    <input type="text" class="form-control" name="caja_concepto_up" id="caja_concepto" maxlength="120" required value="<?php echo htmlspecialchars($campos['concepto'], ENT_QUOTES, 'UTF-8'); ?>">
                 </div>
             </div>
             <div class="col-12 col-md-4">
@@ -37,14 +41,14 @@
             </div>
             <div class="col-12 col-md-4">
                 <div class="form-group">
-                    <label for="caja_monto">Monto ($)</label>
-                    <input type="number" step="0.01" class="form-control" name="caja_monto_up" id="caja_monto" required value="<?php echo $campos['monto']; ?>">
+                    <label for="caja_monto">Monto (<?php echo MONEDA; ?>)</label>
+                    <input type="number" step="0.01" min="0.01" class="form-control" name="caja_monto_up" id="caja_monto" required value="<?php echo $campos['monto']; ?>">
                 </div>
             </div>
             <div class="col-12 col-md-4">
                 <div class="form-group">
                     <label for="caja_responsable">Responsable</label>
-                    <input type="text" class="form-control" name="caja_responsable_up" id="caja_responsable" maxlength="80" required value="<?php echo $campos['responsable']; ?>">
+                    <input type="text" class="form-control" name="caja_responsable_up" id="caja_responsable" maxlength="80" required value="<?php echo htmlspecialchars($campos['responsable'], ENT_QUOTES, 'UTF-8'); ?>">
                 </div>
             </div>
             <div class="col-12 col-md-4">

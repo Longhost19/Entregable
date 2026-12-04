@@ -1,8 +1,8 @@
 <!-- Normalize V8.0.1 -->
-<link rel="stylesheet" href=" <?php echo SERVERURL; ?>vistas/css/normalize.css">
+<link rel="stylesheet" href="<?php echo SERVERURL; ?>vistas/css/normalize.css">
 
 <!-- Bootstrap V4.3 -->
-<link rel="stylesheet" href="./css/bootstrap.min.css">
+<link rel="stylesheet" href="<?php echo SERVERURL; ?>vistas/css/bootstrap.min.css">
 
 <!-- Bootstrap Material Design V4.0 -->
 <link rel="stylesheet" href="<?php echo SERVERURL; ?>vistas/css/bootstrap-material-design.min.css">

@@ -14,7 +14,7 @@
 <script src="<?php echo SERVERURL; ?>vistas/js/jquery.mCustomScrollbar.concat.min.js" ></script>
 
 <!-- Bootstrap Material Design V4.0 -->
-<script src="./js/bootstrap-material-design.min.js" ></script>
+<script src="<?php echo SERVERURL; ?>vistas/js/bootstrap-material-design.min.js" ></script>
 <script>$(document).ready(function() { $('body').bootstrapMaterialDesign(); });</script>
 
 <script src="<?php echo SERVERURL; ?>vistas/js/main.js" ></script>

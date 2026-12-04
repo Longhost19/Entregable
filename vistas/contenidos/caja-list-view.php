@@ -28,8 +28,8 @@
             </div>
             <div class="col-12 col-md-4">
                 <div class="form-group">
-                    <label for="caja_monto">Monto ($)</label>
-                    <input type="number" step="0.01" class="form-control" name="caja_monto_reg" id="caja_monto" required>
+                    <label for="caja_monto">Monto (<?php echo MONEDA; ?>)</label>
+                    <input type="number" step="0.01" min="0.01" class="form-control" name="caja_monto_reg" id="caja_monto" required>
                 </div>
             </div>
             <div class="col-12 col-md-4">
@@ -58,6 +58,7 @@
     <?php
         require_once "./controladores/cajaControlador.php";
         $ins_caja = new cajaControlador();
-        echo $ins_caja->paginador_caja_controlador($pagina[1], 10, $pagina[0]);
+        $pag_actual = isset($pagina[1]) ? $pagina[1] : 1;
+        echo $ins_caja->paginador_caja_controlador($pag_actual, 10, $pagina[0]);
     ?>
 </div>

@@ -331,4 +331,397 @@
 
 			return $tabla;
 		} /* Fin controlador */
+
+
+		/*--------- Controlador eliminar usuario ---------*/
+		public function eliminar_usuario_controlador(){
+			$id=mainModel::decryption($_POST['usuario_id_del']);
+			$id=mainModel::limpiar_cadena($id);
+
+			/*== Comprobando usuario principal ==*/
+			if($id==1){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"No podemos eliminar el usuario principal del sistema",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			/*== Comprobando usuario en BD ==*/
+			$check_user=mainModel::ejecutar_consulta_simple("SELECT usuario_id FROM usuario WHERE usuario_id='$id'");
+			if($check_user->rowCount()<=0){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"El usuario que intenta eliminar no existe en el sistema",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			/*== Comprobando prestamos ==*/
+			$check_prestamos=mainModel::ejecutar_consulta_simple("SELECT usuario_id FROM prestamo WHERE usuario_id='$id' LIMIT 1");
+			if($check_prestamos->rowCount()>0){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"No podemos eliminar este usuario debido a que tiene préstamos asociados",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			/*== Comprobando privilegios ==*/
+			session_start(['name'=>'SPM']);
+			if($_SESSION['privilegio_spm']!=1){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"No tienes los permisos necesarios para realizar esta operación",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			$eliminar_usuario=usuarioModelo::eliminar_usuario_modelo($id);
+			if($eliminar_usuario->rowCount()==1){
+				$alerta=[
+					"Alerta"=>"recargar",
+					"Titulo"=>"Usuario eliminado",
+					"Texto"=>"El usuario ha sido eliminado del sistema satisfactoriamente",
+					"Tipo"=>"success"
+				];
+			}else{
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"No hemos podido eliminar el usuario, por favor intente nuevamente",
+					"Tipo"=>"error"
+				];
+			}
+			echo json_encode($alerta);
+		} /* Fin controlador */
+
+
+		/*--------- Controlador datos usuario ---------*/
+		public function datos_usuario_controlador($tipo,$id){
+			$tipo=mainModel::limpiar_cadena($tipo);
+
+			$id=mainModel::decryption($id);
+			$id=mainModel::limpiar_cadena($id);
+
+			return usuarioModelo::datos_usuario_modelo($tipo,$id);
+		} /* Fin controlador */
+
+
+		/*--------- Controlador actualizar usuario ---------*/
+		public function actualizar_usuario_controlador(){
+			$id=mainModel::decryption($_POST['usuario_id_up']);
+			$id=mainModel::limpiar_cadena($id);
+
+			/*== Comprobando el usuario en la BD ==*/
+			$check_user=mainModel::ejecutar_consulta_simple("SELECT * FROM usuario WHERE usuario_id='$id'");
+			if($check_user->rowCount()<=0){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"No hemos encontrado el usuario en el sistema",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}else{
+				$campos=$check_user->fetch();
+			}
+
+			$dni=mainModel::limpiar_cadena($_POST['usuario_dni_up']);
+			$nombre=mainModel::limpiar_cadena($_POST['usuario_nombre_up']);
+			$apellido=mainModel::limpiar_cadena($_POST['usuario_apellido_up']);
+			$telefono=mainModel::limpiar_cadena($_POST['usuario_telefono_up']);
+			$direccion=mainModel::limpiar_cadena($_POST['usuario_direccion_up']);
+
+			$usuario=mainModel::limpiar_cadena($_POST['usuario_usuario_up']);
+			$email=mainModel::limpiar_cadena($_POST['usuario_email_up']);
+
+			$admin_usuario=mainModel::limpiar_cadena($_POST['usuario_admin']);
+			$admin_clave=mainModel::limpiar_cadena($_POST['clave_admin']);
+			$tipo_cuenta=mainModel::limpiar_cadena($_POST['tipo_cuenta']);
+
+			/*== Comprobar campos vacios ==*/
+			if($dni=="" || $nombre=="" || $apellido=="" || $usuario=="" || $admin_usuario=="" || $admin_clave==""){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"No has llenado todos los campos que son obligatorios",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			/*== Verificando integridad de los datos ==*/
+			if(mainModel::verificar_datos("[0-9-]{1,20}",$dni)){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"El DNI no coincide con el formato solicitado",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			if(mainModel::verificar_datos("[a-zA-ZáéíóúÁÉÍÓÚñÑ ]{1,35}",$nombre)){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"El NOMBRE no coincide con el formato solicitado",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			if(mainModel::verificar_datos("[a-zA-ZáéíóúÁÉÍÓÚñÑ ]{1,35}",$apellido)){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"El APELLIDO no coincide con el formato solicitado",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			if($telefono!=""){
+				if(mainModel::verificar_datos("[0-9()+]{8,20}",$telefono)){
+					$alerta=[
+						"Alerta"=>"simple",
+						"Titulo"=>"Ocurrió un error inesperado",
+						"Texto"=>"El TELEFONO no coincide con el formato solicitado",
+						"Tipo"=>"error"
+					];
+					echo json_encode($alerta);
+					exit();
+				}
+			}
+
+			if($direccion!=""){
+				if(mainModel::verificar_datos("[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ().,#\- ]{1,190}",$direccion)){
+					$alerta=[
+						"Alerta"=>"simple",
+						"Titulo"=>"Ocurrió un error inesperado",
+						"Texto"=>"La DIRECCION no coincide con el formato solicitado",
+						"Tipo"=>"error"
+					];
+					echo json_encode($alerta);
+					exit();
+				}
+			}
+
+			if(mainModel::verificar_datos("[a-zA-Z0-9]{1,35}",$usuario)){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"El NOMBRE DE USUARIO no coincide con el formato solicitado",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			if(mainModel::verificar_datos("[a-zA-Z0-9]{1,35}",$admin_usuario) || mainModel::verificar_datos("[a-zA-Z0-9$@.-]{7,100}",$admin_clave)){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"El NOMBRE DE USUARIO o CLAVE de verificación no coinciden con el formato solicitado",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			/*== Comprobando credenciales del usuario que actualiza ==*/
+			session_start(['name'=>'SPM']);
+			$admin_clave=mainModel::encryption($admin_clave);
+			if($tipo_cuenta=="Impropia"){
+				if($_SESSION['privilegio_spm']!=1){
+					$alerta=[
+						"Alerta"=>"simple",
+						"Titulo"=>"Ocurrió un error inesperado",
+						"Texto"=>"No tienes permisos para actualizar otras cuentas",
+						"Tipo"=>"error"
+					];
+					echo json_encode($alerta);
+					exit();
+				}
+				$check_admin=mainModel::ejecutar_consulta_simple("SELECT usuario_id FROM usuario WHERE usuario_usuario='$admin_usuario' AND usuario_clave='$admin_clave' AND usuario_privilegio='1'");
+			}else{
+				if($admin_usuario!=$_SESSION['usuario_spm']){
+					$alerta=[
+						"Alerta"=>"simple",
+						"Titulo"=>"Ocurrió un error inesperado",
+						"Texto"=>"El nombre de usuario ingresado no coincide con su sesión actual",
+						"Tipo"=>"error"
+					];
+					echo json_encode($alerta);
+					exit();
+				}
+				$check_admin=mainModel::ejecutar_consulta_simple("SELECT usuario_id FROM usuario WHERE usuario_usuario='$admin_usuario' AND usuario_clave='$admin_clave'");
+			}
+
+			if($check_admin->rowCount()!=1){
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"El nombre de usuario o contraseña de verificación son incorrectos",
+					"Tipo"=>"error"
+				];
+				echo json_encode($alerta);
+				exit();
+			}
+
+			/*== Comprobando DNI ==*/
+			if($dni!=$campos['usuario_dni']){
+				$check_dni=mainModel::ejecutar_consulta_simple("SELECT usuario_dni FROM usuario WHERE usuario_dni='$dni'");
+				if($check_dni->rowCount()>0){
+					$alerta=[
+						"Alerta"=>"simple",
+						"Titulo"=>"Ocurrió un error inesperado",
+						"Texto"=>"El DNI ingresado ya se encuentra registrado en el sistema",
+						"Tipo"=>"error"
+					];
+					echo json_encode($alerta);
+					exit();
+				}
+			}
+
+			/*== Comprobando usuario ==*/
+			if($usuario!=$campos['usuario_usuario']){
+				$check_u=mainModel::ejecutar_consulta_simple("SELECT usuario_usuario FROM usuario WHERE usuario_usuario='$usuario'");
+				if($check_u->rowCount()>0){
+					$alerta=[
+						"Alerta"=>"simple",
+						"Titulo"=>"Ocurrió un error inesperado",
+						"Texto"=>"El NOMBRE DE USUARIO ingresado ya se encuentra registrado en el sistema",
+						"Tipo"=>"error"
+					];
+					echo json_encode($alerta);
+					exit();
+				}
+			}
+
+			/*== Comprobando email ==*/
+			if($email!=$campos['usuario_email'] && $email!=""){
+				if(filter_var($email,FILTER_VALIDATE_EMAIL)){
+					$check_email=mainModel::ejecutar_consulta_simple("SELECT usuario_email FROM usuario WHERE usuario_email='$email'");
+					if($check_email->rowCount()>0){
+						$alerta=[
+							"Alerta"=>"simple",
+							"Titulo"=>"Ocurrió un error inesperado",
+							"Texto"=>"El EMAIL ingresado ya se encuentra registrado en el sistema",
+							"Tipo"=>"error"
+						];
+						echo json_encode($alerta);
+						exit();
+					}
+				}else{
+					$alerta=[
+						"Alerta"=>"simple",
+						"Titulo"=>"Ocurrió un error inesperado",
+						"Texto"=>"Ha ingresado un correo no valido",
+						"Tipo"=>"error"
+					];
+					echo json_encode($alerta);
+					exit();
+				}
+			}
+
+			/*== Comprobando nueva clave ==*/
+			$clave1=mainModel::limpiar_cadena($_POST['usuario_clave_nueva_1'] ?? '');
+			$clave2=mainModel::limpiar_cadena($_POST['usuario_clave_nueva_2'] ?? '');
+
+			if($clave1!="" || $clave2!=""){
+				if(mainModel::verificar_datos("[a-zA-Z0-9$@.-]{7,100}",$clave1) || mainModel::verificar_datos("[a-zA-Z0-9$@.-]{7,100}",$clave2)){
+					$alerta=[
+						"Alerta"=>"simple",
+						"Titulo"=>"Ocurrió un error inesperado",
+						"Texto"=>"Las nuevas CLAVES no coinciden con el formato solicitado",
+						"Tipo"=>"error"
+					];
+					echo json_encode($alerta);
+					exit();
+				}
+				if($clave1!=$clave2){
+					$alerta=[
+						"Alerta"=>"simple",
+						"Titulo"=>"Ocurrió un error inesperado",
+						"Texto"=>"Las nuevas claves ingresadas no coinciden",
+						"Tipo"=>"error"
+					];
+					echo json_encode($alerta);
+					exit();
+				}
+				$clave=mainModel::encryption($clave1);
+			}else{
+				$clave=$campos['usuario_clave'];
+			}
+
+			/*== Estado y privilegio ==*/
+			if($_SESSION['privilegio_spm']==1 && $id!=1){
+				$estado=isset($_POST['usuario_estado_up']) ? mainModel::limpiar_cadena($_POST['usuario_estado_up']) : $campos['usuario_estado'];
+				if($estado!="Activa" && $estado!="Deshabilitada"){
+					$estado=$campos['usuario_estado'];
+				}
+				$privilegio=isset($_POST['usuario_privilegio_up']) ? (int)mainModel::limpiar_cadena($_POST['usuario_privilegio_up']) : $campos['usuario_privilegio'];
+				if($privilegio<1 || $privilegio>3){
+					$privilegio=$campos['usuario_privilegio'];
+				}
+			}else{
+				$estado=$campos['usuario_estado'];
+				$privilegio=$campos['usuario_privilegio'];
+			}
+
+			$datos_usuario_up=[
+				"DNI"=>$dni,
+				"Nombre"=>$nombre,
+				"Apellido"=>$apellido,
+				"Telefono"=>$telefono,
+				"Direccion"=>$direccion,
+				"Email"=>$email,
+				"Usuario"=>$usuario,
+				"Clave"=>$clave,
+				"Estado"=>$estado,
+				"Privilegio"=>$privilegio,
+				"ID"=>$id
+			];
+
+			if(usuarioModelo::actualizar_usuario_modelo($datos_usuario_up)){
+				if($id==$_SESSION['id_spm']){
+					$_SESSION['nombre_spm']=$nombre;
+					$_SESSION['apellido_spm']=$apellido;
+					$_SESSION['usuario_spm']=$usuario;
+				}
+				$alerta=[
+					"Alerta"=>"recargar",
+					"Titulo"=>"Datos actualizados",
+					"Texto"=>"Los datos del usuario han sido actualizados con exito",
+					"Tipo"=>"success"
+				];
+			}else{
+				$alerta=[
+					"Alerta"=>"simple",
+					"Titulo"=>"Ocurrió un error inesperado",
+					"Texto"=>"No hemos podido actualizar los datos del usuario",
+					"Tipo"=>"error"
+				];
+			}
+			echo json_encode($alerta);
+		} /* Fin controlador */
 	}
