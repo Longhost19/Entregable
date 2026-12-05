@@ -78,7 +78,11 @@
 				$_SESSION['privilegio_spm']=$row['usuario_privilegio'];
 				$_SESSION['token_spm']=md5(uniqid(mt_rand(),true));
 
-				return header("Location: ".SERVERURL."home/");
+				if(headers_sent()){
+					return "<script> window.location.href='".SERVERURL."home/'; </script>";
+				}else{
+					return header("Location: ".SERVERURL."home/");
+				}
 			}else{
 				echo '
 				<script>
