@@ -1,29 +1,39 @@
 <?php
 	/*=========================================================================
-	  CONFIGURACIÓN DE CONEXIÓN A LA BASE DE DATOS (LOCAL Y HOSTING)
-	  - En localhost (XAMPP / Laragon / WAMP): usa el bloque local.
-	  - En hosting (InfinityFree, Hostinger, cPanel, 000webhost, etc.):
-	    actualice las constantes del bloque else con los datos de su hosting.
+	  CONFIGURACIÓN DE CONEXIÓN A POSTGRESQL (SUPABASE / RENDER)
+	  Lee variables de entorno: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS
+	  y opcionalmente DB_SSLMODE (por defecto: require para Supabase).
+	  Si existe un archivo .env en la raíz (desarrollo local), lo carga.
 	=========================================================================*/
-	$hostActual = $_SERVER['HTTP_HOST'] ?? 'localhost';
-	$esLocal = in_array($hostActual, ['localhost', '127.0.0.1'], true)
-		|| strpos($hostActual, 'localhost:') === 0
-		|| strpos($hostActual, '127.0.0.1:') === 0;
-
-	if ($esLocal) {
-		define("SERVER", "localhost");
-		define("DB", "prestamos");
-		define("USER", "root");
-		define("PASS", "");
-	} else {
-		// Parámetros para servidor de hosting (InfinityFree)
-		define("SERVER", "sql106.infinityfree.com");
-		define("DB", "if0_43609053_prestamos");
-		define("USER", "if0_43609053");
-		define("PASS", "qulHNldNrdEeo");
+	$envFile = dirname(__DIR__) . '/.env';
+	if (is_file($envFile) && is_readable($envFile)) {
+		$lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+		foreach ($lines as $line) {
+			$line = trim($line);
+			if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) {
+				continue;
+			}
+			list($key, $value) = explode('=', $line, 2);
+			$key = trim($key);
+			$value = trim($value, " \t\n\r\0\x0B\"'");
+			if ($key !== '' && getenv($key) === false) {
+				putenv("$key=$value");
+				$_ENV[$key] = $value;
+			}
+		}
 	}
 
-	define("SGBD", "mysql:host=" . SERVER . ";dbname=" . DB . ";charset=utf8mb4");
+	define("SERVER", getenv("DB_HOST") ?: "aws-0-us-east-1.pooler.supabase.com");
+	define("PORT", getenv("DB_PORT") ?: "5432");
+	define("DB", getenv("DB_NAME") ?: "postgres");
+	define("USER", getenv("DB_USER") ?: "postgres");
+	define("PASS", getenv("DB_PASS") ?: "");
+	define("SSLMODE", getenv("DB_SSLMODE") ?: "require");
+
+	define(
+		"SGBD",
+		"pgsql:host=" . SERVER . ";port=" . PORT . ";dbname=" . DB . ";sslmode=" . SSLMODE
+	);
 
 	const METHOD = "AES-256-CBC";
 	const SECRET_KEY = '$PRESTAMOS@2020';

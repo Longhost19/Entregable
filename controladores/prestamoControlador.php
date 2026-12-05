@@ -20,7 +20,11 @@
 				</div>';
 			}
 
-			$datos_cliente=mainModel::ejecutar_consulta_simple("SELECT * FROM cliente WHERE cliente_dni LIKE '%$cliente%' OR cliente_nombre LIKE '%$cliente%' OR cliente_apellido LIKE '%$cliente%' OR cliente_telefono LIKE '%$cliente%' ORDER BY cliente_nombre ASC");
+			$conexion = mainModel::conectar();
+			$termino = "%".$cliente."%";
+			$datos_cliente = $conexion->prepare("SELECT * FROM cliente WHERE LOWER(cliente_dni) LIKE LOWER(:B) OR LOWER(cliente_nombre) LIKE LOWER(:B) OR LOWER(cliente_apellido) LIKE LOWER(:B) OR LOWER(cliente_telefono) LIKE LOWER(:B) ORDER BY cliente_nombre ASC");
+			$datos_cliente->bindValue(":B", $termino, PDO::PARAM_STR);
+			$datos_cliente->execute();
 
 			if($datos_cliente->rowCount()>=1){
 				$tabla='<div class="table-responsive"><table class="table table-hover table-bordered table-sm"><tbody>';
@@ -121,7 +125,11 @@
 				</div>';
 			}
 
-			$datos_item=mainModel::ejecutar_consulta_simple("SELECT * FROM item WHERE (item_codigo LIKE '%$item%' OR item_nombre LIKE '%$item%') AND item_estado='Habilitado' ORDER BY item_nombre ASC");
+			$conexion = mainModel::conectar();
+			$termino = "%".$item."%";
+			$datos_item = $conexion->prepare("SELECT * FROM item WHERE (LOWER(item_codigo) LIKE LOWER(:B) OR LOWER(item_nombre) LIKE LOWER(:B)) AND item_estado='Habilitado' ORDER BY item_nombre ASC");
+			$datos_item->bindValue(":B", $termino, PDO::PARAM_STR);
+			$datos_item->execute();
 
 			if($datos_item->rowCount()>=1){
 				$tabla='<div class="table-responsive"><table class="table table-hover table-bordered table-sm"><tbody>';
@@ -523,15 +531,36 @@
 
 			$campos="prestamo.prestamo_id,prestamo.prestamo_codigo,prestamo.prestamo_fecha_inicio,prestamo.prestamo_fecha_final,prestamo.prestamo_total,prestamo.prestamo_pagado,prestamo.prestamo_estado,prestamo.usuario_id,prestamo.cliente_id,cliente.cliente_nombre,cliente.cliente_apellido";
 
+			$conexion = mainModel::conectar();
+
 			if($tipo=="Busqueda" && $fecha_inicio!="" && $fecha_final!=""){
-				$consulta="SELECT SQL_CALC_FOUND_ROWS $campos FROM prestamo INNER JOIN cliente ON prestamo.cliente_id=cliente.cliente_id WHERE (prestamo.prestamo_fecha_inicio BETWEEN '$fecha_inicio' AND '$fecha_final') ORDER BY prestamo.prestamo_id DESC LIMIT $inicio,$registros";
+				$sql_datos = $conexion->prepare("SELECT $campos FROM prestamo INNER JOIN cliente ON prestamo.cliente_id=cliente.cliente_id WHERE (prestamo.prestamo_fecha_inicio BETWEEN :FInicio AND :FFinal) ORDER BY prestamo.prestamo_id DESC LIMIT :Registros OFFSET :Inicio");
+				$sql_datos->bindValue(":FInicio", $fecha_inicio, PDO::PARAM_STR);
+				$sql_datos->bindValue(":FFinal", $fecha_final, PDO::PARAM_STR);
+				$sql_datos->bindValue(":Registros", $registros, PDO::PARAM_INT);
+				$sql_datos->bindValue(":Inicio", $inicio, PDO::PARAM_INT);
+				$sql_datos->execute();
+				$datos = $sql_datos->fetchAll();
+
+				$sql_total = $conexion->prepare("SELECT COUNT(prestamo.prestamo_id) FROM prestamo WHERE (prestamo.prestamo_fecha_inicio BETWEEN :FInicio AND :FFinal)");
+				$sql_total->bindValue(":FInicio", $fecha_inicio, PDO::PARAM_STR);
+				$sql_total->bindValue(":FFinal", $fecha_final, PDO::PARAM_STR);
+				$sql_total->execute();
+				$total = (int)$sql_total->fetchColumn();
 			}else{
-				$consulta="SELECT SQL_CALC_FOUND_ROWS $campos FROM prestamo INNER JOIN cliente ON prestamo.cliente_id=cliente.cliente_id WHERE prestamo.prestamo_estado='$tipo' ORDER BY prestamo.prestamo_id DESC LIMIT $inicio,$registros";
+				$sql_datos = $conexion->prepare("SELECT $campos FROM prestamo INNER JOIN cliente ON prestamo.cliente_id=cliente.cliente_id WHERE prestamo.prestamo_estado = :Tipo ORDER BY prestamo.prestamo_id DESC LIMIT :Registros OFFSET :Inicio");
+				$sql_datos->bindValue(":Tipo", $tipo, PDO::PARAM_STR);
+				$sql_datos->bindValue(":Registros", $registros, PDO::PARAM_INT);
+				$sql_datos->bindValue(":Inicio", $inicio, PDO::PARAM_INT);
+				$sql_datos->execute();
+				$datos = $sql_datos->fetchAll();
+
+				$sql_total = $conexion->prepare("SELECT COUNT(prestamo.prestamo_id) FROM prestamo WHERE prestamo.prestamo_estado = :Tipo");
+				$sql_total->bindValue(":Tipo", $tipo, PDO::PARAM_STR);
+				$sql_total->execute();
+				$total = (int)$sql_total->fetchColumn();
 			}
 
-			$conexion = mainModel::conectar();
-			$datos = $conexion->query($consulta)->fetchAll();
-			$total = (int)$conexion->query("SELECT FOUND_ROWS()")->fetchColumn();
 			$Npaginas = ceil($total/$registros);
 
 			$tabla.='<div class="table-responsive">

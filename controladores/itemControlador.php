@@ -139,15 +139,31 @@
 			$pagina= (isset($pagina) && is_numeric($pagina) && (int)$pagina>0) ? (int)$pagina : 1 ;
 			$inicio= ($pagina>0) ? (($pagina*$registros)-$registros) : 0 ;
 
+			$conexion = mainModel::conectar();
+
 			if(isset($busqueda) && $busqueda!=""){
-				$consulta="SELECT SQL_CALC_FOUND_ROWS * FROM item WHERE (item_codigo LIKE '%$busqueda%' OR item_nombre LIKE '%$busqueda%') ORDER BY item_nombre ASC LIMIT $inicio,$registros";
+				$termino = "%".$busqueda."%";
+				$sql_datos = $conexion->prepare("SELECT * FROM item WHERE (LOWER(item_codigo) LIKE LOWER(:B) OR LOWER(item_nombre) LIKE LOWER(:B)) ORDER BY item_nombre ASC LIMIT :Registros OFFSET :Inicio");
+				$sql_datos->bindValue(":B", $termino, PDO::PARAM_STR);
+				$sql_datos->bindValue(":Registros", $registros, PDO::PARAM_INT);
+				$sql_datos->bindValue(":Inicio", $inicio, PDO::PARAM_INT);
+				$sql_datos->execute();
+				$datos = $sql_datos->fetchAll();
+
+				$sql_total = $conexion->prepare("SELECT COUNT(item_id) FROM item WHERE (LOWER(item_codigo) LIKE LOWER(:B) OR LOWER(item_nombre) LIKE LOWER(:B))");
+				$sql_total->bindValue(":B", $termino, PDO::PARAM_STR);
+				$sql_total->execute();
+				$total = (int)$sql_total->fetchColumn();
 			}else{
-				$consulta="SELECT SQL_CALC_FOUND_ROWS * FROM item ORDER BY item_nombre ASC LIMIT $inicio,$registros";
+				$sql_datos = $conexion->prepare("SELECT * FROM item ORDER BY item_nombre ASC LIMIT :Registros OFFSET :Inicio");
+				$sql_datos->bindValue(":Registros", $registros, PDO::PARAM_INT);
+				$sql_datos->bindValue(":Inicio", $inicio, PDO::PARAM_INT);
+				$sql_datos->execute();
+				$datos = $sql_datos->fetchAll();
+
+				$total = (int)$conexion->query("SELECT COUNT(item_id) FROM item")->fetchColumn();
 			}
 
-			$conexion = mainModel::conectar();
-			$datos = $conexion->query($consulta)->fetchAll();
-			$total = (int)$conexion->query("SELECT FOUND_ROWS()")->fetchColumn();
 			$Npaginas = ceil($total/$registros);
 
 			$tabla.='<div class="table-responsive">

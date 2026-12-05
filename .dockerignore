@@ -1,0 +1,13 @@
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+Dockerfile
+*.sql
+*.md
+*.zip
+.DS_Store
+Thumbs.db
+.vscode
+.idea

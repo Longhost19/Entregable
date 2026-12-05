@@ -247,22 +247,41 @@
 			$busqueda=mainModel::limpiar_cadena($busqueda);
 			$tabla="";
 
-			$pagina= (isset($pagina) && $pagina>0) ? (int) $pagina : 1 ;
+			$pagina= (isset($pagina) && is_numeric($pagina) && (int)$pagina>0) ? (int) $pagina : 1 ;
+			$registros = (int) $registros;
 			$inicio= ($pagina>0) ? (($pagina*$registros)-$registros) : 0 ;
-
-			if(isset($busqueda) && $busqueda!=""){
-				$consulta="SELECT SQL_CALC_FOUND_ROWS * FROM usuario WHERE ((usuario_id!='$id' AND usuario_id!='1') AND (usuario_dni LIKE '%$busqueda%' OR usuario_nombre LIKE '%$busqueda%' OR usuario_apellido LIKE '%$busqueda%' OR usuario_telefono LIKE '%$busqueda%' OR usuario_email LIKE '%$busqueda%' OR usuario_usuario LIKE '%$busqueda%')) ORDER BY usuario_nombre ASC LIMIT $inicio,$registros";
-			}else{
-				$consulta="SELECT SQL_CALC_FOUND_ROWS * FROM usuario WHERE usuario_id!='$id' AND usuario_id!='1' ORDER BY usuario_nombre ASC LIMIT $inicio,$registros";
-			}
+			$id = (int) $id;
 
 			$conexion = mainModel::conectar();
 
-			$datos = $conexion->query($consulta);
-			$datos = $datos->fetchAll();
+			if(isset($busqueda) && $busqueda!=""){
+				$termino = "%".$busqueda."%";
+				$sql_datos = $conexion->prepare("SELECT * FROM usuario WHERE ((usuario_id != :ID AND usuario_id != 1) AND (LOWER(usuario_dni) LIKE LOWER(:B) OR LOWER(usuario_nombre) LIKE LOWER(:B) OR LOWER(usuario_apellido) LIKE LOWER(:B) OR LOWER(usuario_telefono) LIKE LOWER(:B) OR LOWER(usuario_email) LIKE LOWER(:B) OR LOWER(usuario_usuario) LIKE LOWER(:B))) ORDER BY usuario_nombre ASC LIMIT :Registros OFFSET :Inicio");
+				$sql_datos->bindValue(":ID", $id, PDO::PARAM_INT);
+				$sql_datos->bindValue(":B", $termino, PDO::PARAM_STR);
+				$sql_datos->bindValue(":Registros", $registros, PDO::PARAM_INT);
+				$sql_datos->bindValue(":Inicio", $inicio, PDO::PARAM_INT);
+				$sql_datos->execute();
+				$datos = $sql_datos->fetchAll();
 
-			$total = $conexion->query("SELECT FOUND_ROWS()");
-			$total = (int) $total->fetchColumn();
+				$sql_total = $conexion->prepare("SELECT COUNT(usuario_id) FROM usuario WHERE ((usuario_id != :ID AND usuario_id != 1) AND (LOWER(usuario_dni) LIKE LOWER(:B) OR LOWER(usuario_nombre) LIKE LOWER(:B) OR LOWER(usuario_apellido) LIKE LOWER(:B) OR LOWER(usuario_telefono) LIKE LOWER(:B) OR LOWER(usuario_email) LIKE LOWER(:B) OR LOWER(usuario_usuario) LIKE LOWER(:B)))");
+				$sql_total->bindValue(":ID", $id, PDO::PARAM_INT);
+				$sql_total->bindValue(":B", $termino, PDO::PARAM_STR);
+				$sql_total->execute();
+				$total = (int) $sql_total->fetchColumn();
+			}else{
+				$sql_datos = $conexion->prepare("SELECT * FROM usuario WHERE usuario_id != :ID AND usuario_id != 1 ORDER BY usuario_nombre ASC LIMIT :Registros OFFSET :Inicio");
+				$sql_datos->bindValue(":ID", $id, PDO::PARAM_INT);
+				$sql_datos->bindValue(":Registros", $registros, PDO::PARAM_INT);
+				$sql_datos->bindValue(":Inicio", $inicio, PDO::PARAM_INT);
+				$sql_datos->execute();
+				$datos = $sql_datos->fetchAll();
+
+				$sql_total = $conexion->prepare("SELECT COUNT(usuario_id) FROM usuario WHERE usuario_id != :ID AND usuario_id != 1");
+				$sql_total->bindValue(":ID", $id, PDO::PARAM_INT);
+				$sql_total->execute();
+				$total = (int) $sql_total->fetchColumn();
+			}
 
 			$Npaginas=ceil($total/$registros);
 

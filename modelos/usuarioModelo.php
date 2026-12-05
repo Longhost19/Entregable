@@ -41,7 +41,7 @@
 				$sql=mainModel::conectar()->prepare("SELECT * FROM usuario WHERE usuario_id=:ID");
 				$sql->bindParam(":ID",$id);
 			}elseif($tipo=="Conteo"){
-				$sql=mainModel::conectar()->prepare("SELECT usuario_id FROM usuario WHERE usuario_id!='1'");
+				$sql=mainModel::conectar()->prepare("SELECT usuario_id FROM usuario WHERE usuario_id != 1");
 			}
 
 			$sql->execute();

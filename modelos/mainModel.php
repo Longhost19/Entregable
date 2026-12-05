@@ -10,8 +10,11 @@
 
 		/*--------- Funcion conectar a BD ---------*/
 		protected static function conectar(){
-			$conexion = new PDO(SGBD, USER, PASS);
-			$conexion->exec("SET NAMES utf8mb4");
+			$conexion = new PDO(SGBD, USER, PASS, [
+				PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+				PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+			]);
+			$conexion->exec("SET client_encoding TO 'UTF8'");
 			return $conexion;
 		}
 

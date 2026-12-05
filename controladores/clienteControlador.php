@@ -126,15 +126,31 @@
 			$pagina= (isset($pagina) && is_numeric($pagina) && (int)$pagina>0) ? (int)$pagina : 1 ;
 			$inicio= ($pagina>0) ? (($pagina*$registros)-$registros) : 0 ;
 
+			$conexion = mainModel::conectar();
+
 			if(isset($busqueda) && $busqueda!=""){
-				$consulta="SELECT SQL_CALC_FOUND_ROWS * FROM cliente WHERE (cliente_dni LIKE '%$busqueda%' OR cliente_nombre LIKE '%$busqueda%' OR cliente_apellido LIKE '%$busqueda%' OR cliente_telefono LIKE '%$busqueda%') ORDER BY cliente_nombre ASC LIMIT $inicio,$registros";
+				$termino = "%".$busqueda."%";
+				$sql_datos = $conexion->prepare("SELECT * FROM cliente WHERE (LOWER(cliente_dni) LIKE LOWER(:B) OR LOWER(cliente_nombre) LIKE LOWER(:B) OR LOWER(cliente_apellido) LIKE LOWER(:B) OR LOWER(cliente_telefono) LIKE LOWER(:B)) ORDER BY cliente_nombre ASC LIMIT :Registros OFFSET :Inicio");
+				$sql_datos->bindValue(":B", $termino, PDO::PARAM_STR);
+				$sql_datos->bindValue(":Registros", $registros, PDO::PARAM_INT);
+				$sql_datos->bindValue(":Inicio", $inicio, PDO::PARAM_INT);
+				$sql_datos->execute();
+				$datos = $sql_datos->fetchAll();
+
+				$sql_total = $conexion->prepare("SELECT COUNT(cliente_id) FROM cliente WHERE (LOWER(cliente_dni) LIKE LOWER(:B) OR LOWER(cliente_nombre) LIKE LOWER(:B) OR LOWER(cliente_apellido) LIKE LOWER(:B) OR LOWER(cliente_telefono) LIKE LOWER(:B))");
+				$sql_total->bindValue(":B", $termino, PDO::PARAM_STR);
+				$sql_total->execute();
+				$total = (int)$sql_total->fetchColumn();
 			}else{
-				$consulta="SELECT SQL_CALC_FOUND_ROWS * FROM cliente ORDER BY cliente_nombre ASC LIMIT $inicio,$registros";
+				$sql_datos = $conexion->prepare("SELECT * FROM cliente ORDER BY cliente_nombre ASC LIMIT :Registros OFFSET :Inicio");
+				$sql_datos->bindValue(":Registros", $registros, PDO::PARAM_INT);
+				$sql_datos->bindValue(":Inicio", $inicio, PDO::PARAM_INT);
+				$sql_datos->execute();
+				$datos = $sql_datos->fetchAll();
+
+				$total = (int)$conexion->query("SELECT COUNT(cliente_id) FROM cliente")->fetchColumn();
 			}
 
-			$conexion = mainModel::conectar();
-			$datos = $conexion->query($consulta)->fetchAll();
-			$total = (int)$conexion->query("SELECT FOUND_ROWS()")->fetchColumn();
 			$Npaginas = ceil($total/$registros);
 
 			$tabla.='<div class="table-responsive">

@@ -18,9 +18,9 @@
 
 		/*--------- Modelo listar movimientos de caja paginados ---------*/
 		protected static function listar_caja_modelo($inicio, $registros){
-			$sql = mainModel::conectar()->prepare("SELECT * FROM caja ORDER BY fecha DESC, id DESC LIMIT :Inicio, :Registros");
-			$sql->bindValue(":Inicio", (int)$inicio, PDO::PARAM_INT);
+			$sql = mainModel::conectar()->prepare("SELECT * FROM caja ORDER BY fecha DESC, id DESC LIMIT :Registros OFFSET :Inicio");
 			$sql->bindValue(":Registros", (int)$registros, PDO::PARAM_INT);
+			$sql->bindValue(":Inicio", (int)$inicio, PDO::PARAM_INT);
 			$sql->execute();
 			return $sql;
 		}
